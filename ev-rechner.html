@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>EV Rechner</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --g:#00e87a;--r:#ff4259;--gold:#f5c842;--b:#4da6ff;
+  --tx:#c8c8d0;--mu:#4a4a58;--bd:#1c1c1c;--rd:13px;
+  --fn:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --mo:ui-monospace,'Courier New',monospace;
+}
+html,body{height:100%;background:#000;color:var(--tx);font-family:var(--fn);font-size:14px;line-height:1.4;overflow:hidden}
+body{display:flex;flex-direction:column}
+#app{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:66px;-webkit-overflow-scrolling:touch}
+
+.tnav{background:#000;border-bottom:1px solid var(--bd);padding:10px 16px;display:flex;align-items:center;justify-content:space-between}
+.tnav-t{font-size:15px;font-weight:700;color:#fff}
+.tnav-r{display:flex;align-items:center;gap:10px}
+.tnav-b{font-size:12px;color:var(--mu)}
+.tnav-b b{color:var(--g);font-family:var(--mo);font-weight:700}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--mu);flex-shrink:0;transition:background .3s}
+.sync-dot.ok{background:var(--g)}
+.sync-dot.err{background:var(--r)}
+.sync-dot.spin{background:var(--gold);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.tbar{position:fixed;bottom:0;left:0;right:0;z-index:100;background:#000;border-top:1px solid var(--bd);display:flex;height:62px}
+.tb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:none;background:#000;color:var(--mu);font-size:10px;font-family:var(--fn);cursor:pointer;padding:6px 0}
+.tb.on{color:var(--g)}
+.tb em{font-size:20px;font-style:normal;line-height:1}
+
+.tab{display:none;padding:12px}
+.tab.on{display:block}
+
+.card{background:#0d0d0d;border-radius:var(--rd);padding:13px;margin-bottom:10px;border:1px solid var(--bd)}
+.ct{font-size:10px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.9px;margin-bottom:10px}
+
+.fi{margin-bottom:9px}
+.fi label{display:block;font-size:11px;color:var(--mu);margin-bottom:3px;font-weight:500}
+.fi input,.fi select{width:100%;background:#000;border:1px solid var(--bd);border-radius:8px;padding:9px 11px;color:#ccc;font-size:14px;font-family:var(--fn);outline:none;-webkit-appearance:none;appearance:none}
+.fi input:focus,.fi select:focus{border-color:var(--g);color:#fff}
+.fi select option{background:#111;color:#ccc}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+.kr{display:flex;gap:6px}
+.kb{flex:1;padding:8px 4px;border:1px solid var(--bd);border-radius:8px;background:#000;color:var(--mu);font-size:12px;font-family:var(--fn);cursor:pointer;text-align:center}
+.kb.on{border-color:var(--g);color:var(--g);background:rgba(0,232,122,.07)}
+
+#rbox{display:none}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.rc{background:#111;border-radius:10px;padding:10px;text-align:center;border:1px solid var(--bd)}
+.rl{font-size:10px;color:var(--mu);margin-bottom:3px}
+.rv{font-size:16px;font-weight:700;font-family:var(--mo);color:var(--tx)}
+.rv.p{color:var(--g)}.rv.n{color:var(--r)}.rv.go{color:var(--gold)}.rv.bl{color:var(--b)}
+
+.evb{margin-bottom:12px}
+.evb-l{display:flex;justify-content:space-between;font-size:10px;color:var(--mu);margin-bottom:4px}
+.evb-t{height:7px;background:#1a1a1a;border-radius:4px;overflow:hidden;position:relative}
+.evb-m{position:absolute;top:0;bottom:0;width:2px;background:var(--gold)}
+.evb-f{height:100%;border-radius:4px;transition:width .3s,background .3s}
+
+.abtn{width:100%;padding:13px;border:none;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;font-family:var(--fn)}
+.abtn.ok{background:var(--g);color:#000}
+.abtn.off{background:#181818;color:var(--mu);pointer-events:none}
+
+.fts{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
+.fts::-webkit-scrollbar{display:none}
+.ft{padding:6px 14px;border-radius:20px;border:1px solid var(--bd);background:#000;color:var(--mu);font-size:12px;font-family:var(--fn);cursor:pointer;white-space:nowrap}
+.ft.on{border-color:var(--g);color:var(--g);background:rgba(0,232,122,.07)}
+
+.bi{background:#0d0d0d;border-radius:var(--rd);margin-bottom:8px;border:1px solid var(--bd);overflow:hidden;position:relative}
+.bin{padding:12px;background:#0d0d0d;position:relative;z-index:1}
+.bh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:6px}
+.bn{font-weight:600;font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.btgs{display:flex;gap:4px;align-items:center;flex-shrink:0}
+.tg{padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;font-family:var(--mo)}
+.tev{background:rgba(0,232,122,.12);color:var(--g)}
+.tev.n{background:rgba(255,66,89,.12);color:var(--r)}
+.twin{background:rgba(0,232,122,.12);color:var(--g)}
+.tloss{background:rgba(255,66,89,.12);color:var(--r)}
+.bd2{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mu);margin-bottom:9px}
+.bd2 b{color:var(--tx);font-family:var(--mo)}
+.bac{display:flex;gap:6px;align-items:center}
+.bb{flex:1;padding:7px;border-radius:8px;border:1px solid var(--bd);background:#000;font-size:12px;font-family:var(--fn);cursor:pointer;font-weight:600;color:var(--mu)}
+.bb.wb{color:var(--g);border-color:rgba(0,232,122,.35)}
+.bb.wb.on{background:var(--g);color:#000;border-color:var(--g)}
+.bb.lb{color:var(--r);border-color:rgba(255,66,89,.35)}
+.bb.lb.on{background:var(--r);color:#000;border-color:var(--r)}
+.bb.db{flex:0 0 32px;font-size:16px;padding:0;display:flex;align-items:center;justify-content:center}
+.bb.eb{flex:0 0 32px;font-size:15px;padding:0;display:flex;align-items:center;justify-content:center}
+.sbg{position:absolute;right:0;top:0;bottom:0;width:72px;background:var(--r);display:flex;align-items:center;justify-content:center;font-size:20px;z-index:0}
+
+.emp{text-align:center;padding:48px 20px;color:var(--mu)}
+.emp .ei{font-size:36px;margin-bottom:10px}
+
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.sc{background:#0d0d0d;border-radius:var(--rd);padding:12px;border:1px solid var(--bd)}
+.sc .sl{font-size:10px;color:var(--mu);margin-bottom:3px}
+.sc .sv{font-size:20px;font-weight:700;font-family:var(--mo);color:var(--tx)}
+.sv.p{color:var(--g)}.sv.n{color:var(--r)}
+
+.hbt{height:9px;background:#1a1a1a;border-radius:5px;overflow:hidden;position:relative;margin:6px 0}
+.hbe{position:absolute;top:0;bottom:0;left:0;background:rgba(245,200,66,.22);border-right:2px solid var(--gold)}
+.hba{height:100%;border-radius:5px;background:var(--b)}
+.hbs{display:flex;justify-content:space-between;font-size:10px;color:var(--mu)}
+
+.stb{width:100%;border-collapse:collapse;font-size:12px}
+.stb th{text-align:left;color:var(--mu);font-weight:500;padding:5px 4px;border-bottom:1px solid var(--bd)}
+.stb td{padding:7px 4px;border-bottom:1px solid #151515;color:var(--tx)}
+.stb tr:last-child td{border-bottom:none}
+.rp{color:var(--g);font-weight:700;font-family:var(--mo)}
+.rn{color:var(--r);font-weight:700;font-family:var(--mo)}
+
+.cal{margin-bottom:9px}
+.cal-l{font-size:11px;color:var(--mu);margin-bottom:3px}
+.cal-t{height:24px;background:#1a1a1a;border-radius:6px;overflow:hidden;position:relative;margin-bottom:2px}
+.cal-e{position:absolute;top:0;bottom:0;left:0;background:rgba(245,200,66,.16);border-right:2px solid var(--gold)}
+.cal-a{height:100%;background:var(--b);border-radius:6px}
+.cal-s{display:flex;justify-content:space-between;font-size:10px;color:var(--mu)}
+
+.brb{background:#0d0d0d;border-radius:var(--rd);padding:18px;margin-bottom:10px;border:1px solid var(--bd);text-align:center}
+.bra{font-size:38px;font-weight:800;font-family:var(--mo);color:#fff}
+.bra.p{color:var(--g)}.bra.n{color:var(--r)}
+.brs{font-size:11px;color:var(--mu);margin-top:3px}
+.bm{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:10px}
+.bmc{background:#0d0d0d;border-radius:10px;padding:10px;text-align:center;border:1px solid var(--bd)}
+.bmc .bl{font-size:10px;color:var(--mu);margin-bottom:2px}
+.bmc .bv{font-size:13px;font-weight:700;font-family:var(--mo);color:var(--tx)}
+.bv.p{color:var(--g)}.bv.n{color:var(--r)}
+.cw{background:#0d0d0d;border-radius:var(--rd);padding:12px;margin-bottom:10px;border:1px solid var(--bd)}
+.cw svg{width:100%;display:block}
+
+.hi{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #151515}
+.hi:last-child{border-bottom:none}
+.hil{display:flex;align-items:center;gap:8px}
+.hd{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.hd.w{background:var(--g)}.hd.l{background:var(--r)}
+.hn{font-size:13px;font-weight:500;color:var(--tx)}
+.hs{font-size:10px;color:var(--mu)}
+.hp{font-size:13px;font-weight:700;font-family:var(--mo)}
+.hp.p{color:var(--g)}.hp.n{color:var(--r)}
+
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .18s}
+.ov.show{opacity:1;pointer-events:all}
+.mo{background:#111;border-radius:16px;padding:20px;max-width:320px;width:100%;border:1px solid var(--bd)}
+.mo h3{font-size:16px;font-weight:700;margin-bottom:8px;color:#fff}
+.mo p{font-size:13px;color:var(--mu);margin-bottom:16px;line-height:1.5}
+.mo input{width:100%;background:#000;border:1px solid var(--bd);border-radius:9px;padding:11px 13px;color:#fff;font-size:16px;font-family:var(--fn);outline:none;margin-bottom:14px;display:block}
+.mo input:focus{border-color:var(--g)}
+.mbs{display:flex;gap:8px}
+.mbs button{flex:1;padding:12px;border-radius:10px;font-size:14px;font-weight:600;font-family:var(--fn);cursor:pointer;border:none}
+.mc{background:#1a1a1a;color:var(--tx)}
+.mk{background:var(--g);color:#000}
+
+.toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%) translateY(20px);background:#1a1a1a;border:1px solid var(--bd);color:var(--tx);padding:8px 16px;border-radius:20px;font-size:12px;opacity:0;transition:all .25s;z-index:300;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="tnav">
+  <div class="tnav-t">⚡ EV Rechner</div>
+  <div class="tnav-r">
+    <div class="sync-dot spin" id="sync-dot" title="Verbindungsstatus"></div>
+    <div class="tnav-b">BR: <b id="nav-br">0.00</b> €</div>
+  </div>
+</div>
+
+<div id="app">
+
+  <div id="tab-calc" class="tab on">
+    <div class="card">
+      <div class="ct">Einstellungen</div>
+      <div class="r2">
+        <div class="fi"><label>Startbankroll (€)</label><input type="number" id="cfg-br" placeholder="1000" min="0" step="10"></div>
+        <div class="fi"><label>Min. EV (%)</label><input type="number" id="cfg-minev" placeholder="3" min="0" step="0.5"></div>
+      </div>
+      <div class="fi">
+        <label>Kelly-Methode</label>
+        <div class="kr" id="kelly-row">
+          <button class="kb" data-k="1">Full</button>
+          <button class="kb on" data-k="0.5">½</button>
+          <button class="kb" data-k="0.25">¼</button>
+          <button class="kb" data-k="0.125">⅛</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ct">Wette eingeben</div>
+      <div class="fi"><label>Spielname</label><input type="text" id="b-name" placeholder="z.B. Bayern vs. Dortmund" autocomplete="off"></div>
+      <div class="fi">
+        <label>Sportart</label>
+        <select id="b-sport">
+          <option>⚽ Fußball</option><option>🎾 Tennis</option><option>🏀 Basketball</option><option>⚾ Baseball</option><option>🎯 Sonstige</option>
+        </select>
+      </div>
+      <div class="r3">
+        <div class="fi"><label>Prob. (%)</label><input type="number" id="b-prob" placeholder="55" min="1" max="99" step="0.5"></div>
+        <div class="fi"><label>Quote</label><input type="number" id="b-odds" placeholder="1.85" min="1.01" step="0.01"></div>
+        <div class="fi"><label>Vig (%)</label><input type="number" id="b-vig" placeholder="5" min="0" step="0.5" value="5"></div>
+      </div>
+    </div>
+
+    <div id="rbox">
+      <div class="card">
+        <div class="ct">Live-Ergebnis</div>
+        <div class="rg">
+          <div class="rc"><div class="rl">EV %</div><div class="rv p" id="r-ev">—</div></div>
+          <div class="rc"><div class="rl">Edge</div><div class="rv bl" id="r-edge">—</div></div>
+          <div class="rc"><div class="rl">Meine Prob</div><div class="rv" id="r-myp">—</div></div>
+          <div class="rc"><div class="rl">Fair Implied</div><div class="rv" id="r-impl">—</div></div>
+        </div>
+        <div class="evb">
+          <div class="evb-l"><span>EV 0%</span><span id="ev-cur">—</span><span id="ev-minl">Min —</span></div>
+          <div class="evb-t"><div class="evb-m" id="ev-mm"></div><div class="evb-f" id="ev-fill"></div></div>
+        </div>
+        <div class="rg" style="margin-bottom:12px">
+          <div class="rc"><div class="rl" id="r-pl">Kelly %</div><div class="rv go" id="r-pct">—</div></div>
+          <div class="rc"><div class="rl" id="r-el">Kelly €</div><div class="rv go" id="r-eur">—</div></div>
+        </div>
+        <button class="abtn off" id="add-btn">＋ Zur Wettenliste hinzufügen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-bets" class="tab">
+    <div class="fts" id="bfts">
+      <button class="ft on" data-f="today">Heute</button>
+      <button class="ft" data-f="week">Woche</button>
+      <button class="ft" data-f="month">Monat</button>
+      <button class="ft" data-f="all">Alle</button>
+    </div>
+    <div id="bets-list"></div>
+  </div>
+
+  <div id="tab-stats" class="tab">
+    <div class="fts" id="sfts">
+      <button class="ft on" data-f="day">Tag</button>
+      <button class="ft" data-f="week">Woche</button>
+      <button class="ft" data-f="month">Monat</button>
+      <button class="ft" data-f="year">Jahr</button>
+      <button class="ft" data-f="all">Alles</button>
+    </div>
+    <div id="stats-cnt"></div>
+  </div>
+
+  <div id="tab-bankroll" class="tab">
+    <div id="br-cnt"></div>
+  </div>
+
+</div>
+
+<div class="tbar">
+  <button class="tb on" data-tab="calc"><em>⚡</em><span>Rechner</span></button>
+  <button class="tb" data-tab="bets"><em>📋</em><span>Wetten</span></button>
+  <button class="tb" data-tab="stats"><em>📊</em><span>Statistik</span></button>
+  <button class="tb" data-tab="bankroll"><em>💰</em><span>Bankroll</span></button>
+</div>
+
+<!-- MODALS -->
+<div class="ov" id="dup-ov">
+  <div class="mo">
+    <h3>⚠️ Duplikat</h3>
+    <p id="dup-msg">Wette bereits heute vorhanden.</p>
+    <div class="mbs">
+      <button class="mc" id="dup-no">Abbrechen</button>
+      <button class="mk" id="dup-yes">Trotzdem hinzufügen</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ren-ov">
+  <div class="mo">
+    <h3>✏️ Name bearbeiten</h3>
+    <input type="text" id="ren-inp" placeholder="Neuer Name" autocomplete="off">
+    <div class="mbs">
+      <button class="mc" id="ren-no">Abbrechen</button>
+      <button class="mk" id="ren-yes">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK (CDN, kein npm nötig für HTML-Datei) -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getDatabase, ref, onValue, set, update, remove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+// ── FIREBASE CONFIG ───────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyC9JWbVNMCnytKtkmb9IAcP7CgJCPq6YlA",
+  authDomain: "wettenrechner.firebaseapp.com",
+  databaseURL: "https://wettenrechner-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "wettenrechner",
+  storageBucket: "wettenrechner.firebasestorage.app",
+  messagingSenderId: "510063777877",
+  appId: "1:510063777877:web:302bf725c694c79a27dcdc"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const cfgRef = ref(db, 'cfg');
+const betsRef = ref(db, 'bets');
+
+// ── STATE ─────────────────────────────────────────────────────
+let S = { bets: {}, cfg: { bankroll: 1000, minEv: 3, kelly: 0.5 } };
+let bF = 'today', stF = 'all';
+let pendingBet = null, renId = null, lastC = null;
+let ignoreNextCfgUpdate = false;
+
+// ── HELPERS ───────────────────────────────────────────────────
+function f2(n) { return (+n).toFixed(2); }
+function fd(iso) { return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' }); }
+function ds(d) { return d.toISOString().slice(0, 10); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function betsArr() { return Object.values(S.bets || {}).sort((a, b) => new Date(b.date) - new Date(a.date)); }
+
+function setSyncDot(state) {
+  const d = document.getElementById('sync-dot');
+  d.className = 'sync-dot ' + state;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function curBR() {
+  return (S.cfg.bankroll || 1000) + betsArr().filter(b => b.result).reduce((s, b) => s + b.pnl, 0);
+}
+function updBR() { document.getElementById('nav-br').textContent = f2(curBR()); }
+
+function fB(bets, f) {
+  const n = new Date();
+  return bets.filter(b => {
+    const d = new Date(b.date);
+    if (f === 'today') return ds(d) === ds(n);
+    if (f === 'week') { const s = new Date(n); s.setDate(s.getDate() - 7); return d >= s; }
+    if (f === 'month') { const s = new Date(n); s.setMonth(s.getMonth() - 1); return d >= s; }
+    if (f === 'year') { const s = new Date(n); s.setFullYear(s.getFullYear() - 1); return d >= s; }
+    return true;
+  });
+}
+
+// ── FIREBASE LISTENERS ────────────────────────────────────────
+onValue(cfgRef, snap => {
+  const val = snap.val();
+  if (val) {
+    S.cfg = val;
+    // Update UI inputs without triggering re-save
+    ignoreNextCfgUpdate = true;
+    document.getElementById('cfg-br').value = S.cfg.bankroll;
+    document.getElementById('cfg-minev').value = S.cfg.minEv;
+    document.querySelectorAll('.kb').forEach(b => b.classList.toggle('on', parseFloat(b.dataset.k) === S.cfg.kelly));
+    ignoreNextCfgUpdate = false;
+    updBR();
+    recalc();
+  }
+  setSyncDot('ok');
+}, err => { setSyncDot('err'); console.error(err); });
+
+onValue(betsRef, snap => {
+  S.bets = snap.val() || {};
+  updBR();
+  const activeTab = document.querySelector('.tb.on')?.dataset.tab;
+  if (activeTab === 'bets') renderBets();
+  if (activeTab === 'stats') renderStats();
+  if (activeTab === 'bankroll') renderBR();
+  setSyncDot('ok');
+}, err => { setSyncDot('err'); });
+
+// ── SAVE HELPERS ──────────────────────────────────────────────
+function saveCfg() {
+  setSyncDot('spin');
+  set(cfgRef, S.cfg).then(() => setSyncDot('ok')).catch(() => setSyncDot('err'));
+}
+
+function saveBet(bet) {
+  setSyncDot('spin');
+  set(ref(db, 'bets/' + bet.id), bet).then(() => setSyncDot('ok')).catch(() => setSyncDot('err'));
+}
+
+function updateBet(id, data) {
+  setSyncDot('spin');
+  update(ref(db, 'bets/' + id), data).then(() => setSyncDot('ok')).catch(() => setSyncDot('err'));
+}
+
+function removeBet(id) {
+  setSyncDot('spin');
+  remove(ref(db, 'bets/' + id)).then(() => setSyncDot('ok')).catch(() => setSyncDot('err'));
+}
+
+// ── UI INIT ───────────────────────────────────────────────────
+document.getElementById('cfg-br').addEventListener('input', () => {
+  if (ignoreNextCfgUpdate) return;
+  S.cfg.bankroll = parseFloat(document.getElementById('cfg-br').value) || 1000;
+  saveCfg(); updBR(); recalc();
+});
+document.getElementById('cfg-minev').addEventListener('input', () => {
+  if (ignoreNextCfgUpdate) return;
+  S.cfg.minEv = parseFloat(document.getElementById('cfg-minev').value) || 0;
+  saveCfg(); recalc();
+});
+
+document.querySelectorAll('.kb').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.kb').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    S.cfg.kelly = parseFloat(b.dataset.k);
+    saveCfg(); recalc();
+  });
+});
+
+['b-prob', 'b-odds', 'b-vig'].forEach(id => document.getElementById(id).addEventListener('input', recalc));
+
+// Tab bar
+document.querySelectorAll('.tb').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.tb').forEach(x => x.classList.remove('on'));
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    const t = b.dataset.tab;
+    document.getElementById('tab-' + t).classList.add('on');
+    if (t === 'bets') renderBets();
+    if (t === 'stats') renderStats();
+    if (t === 'bankroll') renderBR();
+  });
+});
+
+// Filter tabs
+document.getElementById('bfts').querySelectorAll('.ft').forEach(b => {
+  b.addEventListener('click', () => {
+    document.getElementById('bfts').querySelectorAll('.ft').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); bF = b.dataset.f; renderBets();
+  });
+});
+document.getElementById('sfts').querySelectorAll('.ft').forEach(b => {
+  b.addEventListener('click', () => {
+    document.getElementById('sfts').querySelectorAll('.ft').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); stF = b.dataset.f; renderStats();
+  });
+});
+
+// Add btn
+document.getElementById('add-btn').addEventListener('click', handleAdd);
+
+// Dup modal
+document.getElementById('dup-no').addEventListener('click', () => document.getElementById('dup-ov').classList.remove('show'));
+document.getElementById('dup-yes').addEventListener('click', () => {
+  document.getElementById('dup-ov').classList.remove('show');
+  if (pendingBet) doAdd(pendingBet);
+  pendingBet = null;
+});
+
+// Rename modal
+document.getElementById('ren-no').addEventListener('click', () => { document.getElementById('ren-ov').classList.remove('show'); renId = null; });
+document.getElementById('ren-yes').addEventListener('click', doRename);
+document.getElementById('ren-inp').addEventListener('keydown', e => { if (e.key === 'Enter') doRename(); });
+
+// ── RECALC ────────────────────────────────────────────────────
+function recalc() {
+  const p = parseFloat(document.getElementById('b-prob').value) / 100;
+  const odds = parseFloat(document.getElementById('b-odds').value);
+  const vig = parseFloat(document.getElementById('b-vig').value) || 5;
+  const box = document.getElementById('rbox');
+  if (!p || !odds || isNaN(p) || isNaN(odds) || p <= 0 || p >= 1 || odds <= 1) { box.style.display = 'none'; lastC = null; return; }
+  box.style.display = 'block';
+
+  const ev = (p * odds - 1) * 100;
+  const fi = (1 / odds) / (1 + vig / 100) * 100;
+  const edge = p * 100 - fi;
+  const bv = odds - 1, q = 1 - p;
+  const fk = (p * bv - q) / bv;
+  const ck = fk * S.cfg.kelly;
+  const br = curBR();
+  const se = Math.max(0, ck * br);
+  const minEv = S.cfg.minEv || 0;
+  lastC = { ev, fi, edge, fk, ck, se, p, odds, vig };
+
+  const evEl = document.getElementById('r-ev');
+  evEl.textContent = ev.toFixed(2) + '%';
+  evEl.className = 'rv ' + (ev >= 0 ? 'p' : 'n');
+  document.getElementById('r-edge').textContent = edge.toFixed(2) + '%';
+  document.getElementById('r-myp').textContent = (p * 100).toFixed(1) + '%';
+  document.getElementById('r-impl').textContent = fi.toFixed(1) + '%';
+
+  const kl = { 1: 'Full', 0.5: '½', 0.25: '¼', 0.125: '⅛' }[S.cfg.kelly] || '½';
+  document.getElementById('r-pl').textContent = kl + ' Kelly %';
+  document.getElementById('r-el').textContent = kl + ' Kelly €';
+  document.getElementById('r-pct').textContent = (Math.max(0, ck) * 100).toFixed(2) + '%';
+  document.getElementById('r-eur').textContent = '€' + se.toFixed(2);
+
+  const mx = Math.max(20, ev + 5, minEv + 5);
+  document.getElementById('ev-fill').style.width = Math.min(100, Math.max(0, ev / mx * 100)) + '%';
+  document.getElementById('ev-fill').style.background = ev >= minEv ? 'var(--g)' : 'var(--r)';
+  document.getElementById('ev-mm').style.left = Math.min(100, minEv / mx * 100) + '%';
+  document.getElementById('ev-cur').textContent = 'EV ' + ev.toFixed(2) + '%';
+  document.getElementById('ev-minl').textContent = 'Min ' + minEv + '%';
+
+  const btn = document.getElementById('add-btn');
+  btn.className = ev >= minEv && ev > 0 ? 'abtn ok' : 'abtn off';
+}
+
+// ── ADD BET ───────────────────────────────────────────────────
+function handleAdd() {
+  if (!lastC || lastC.ev < (S.cfg.minEv || 0)) return;
+  const name = document.getElementById('b-name').value.trim() || 'Unbenannte Wette';
+  const sport = document.getElementById('b-sport').value;
+  const today = ds(new Date());
+  const dup = betsArr().find(b => b.name === name && ds(new Date(b.date)) === today);
+  if (dup) {
+    pendingBet = { name, sport };
+    document.getElementById('dup-msg').textContent = `"${name}" heute bereits vorhanden. Trotzdem hinzufügen?`;
+    document.getElementById('dup-ov').classList.add('show');
+    return;
+  }
+  doAdd({ name, sport });
+}
+
+function doAdd({ name, sport }) {
+  const c = lastC;
+  const bet = {
+    id: 'b' + Date.now() + Math.floor(Math.random() * 9999),
+    name, sport, date: new Date().toISOString(),
+    prob: +(c.p * 100).toFixed(2), odds: +c.odds.toFixed(3),
+    vig: +c.vig.toFixed(2), ev: +c.ev.toFixed(3),
+    edge: +c.edge.toFixed(3), fi: +c.fi.toFixed(3),
+    stake: +c.se.toFixed(2), kelly: +(c.ck * 100).toFixed(4),
+    result: null, pnl: 0
+  };
+  saveBet(bet);
+  toast('✅ Wette gespeichert');
+  document.getElementById('b-name').value = '';
+  document.getElementById('b-prob').value = '';
+  document.getElementById('b-odds').value = '';
+  document.getElementById('b-vig').value = '5';
+  document.getElementById('rbox').style.display = 'none';
+  lastC = null;
+}
+
+// ── BETS LIST ─────────────────────────────────────────────────
+function renderBets() {
+  const list = document.getElementById('bets-list');
+  const bets = fB(betsArr(), bF);
+  if (!bets.length) { list.innerHTML = '<div class="emp"><div class="ei">📋</div><p>Keine Wetten.<br>Im Rechner hinzufügen.</p></div>'; return; }
+  const sorted = [...bets.filter(b => !b.result), ...bets.filter(b => b.result)];
+  list.innerHTML = sorted.map(betHTML).join('');
+  list.querySelectorAll('[data-act]').forEach(el => {
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      const a = el.dataset.act, id = el.dataset.id;
+      if (a === 'win') setRes(id, 'win');
+      else if (a === 'loss') setRes(id, 'loss');
+      else if (a === 'del') delBet(id);
+      else if (a === 'ren') openRen(id);
+    });
+  });
+  list.querySelectorAll('.bi').forEach(setupSwipe);
+}
+
+function betHTML(b) {
+  const ec = b.ev >= 0 ? 'tev' : 'tev n';
+  let pt = '';
+  if (b.result === 'win') pt = `<span class="tg twin">+€${f2(b.pnl)}</span>`;
+  if (b.result === 'loss') pt = `<span class="tg tloss">−€${f2(Math.abs(b.pnl))}</span>`;
+  const wa = b.result === 'win' ? ' on' : '', la = b.result === 'loss' ? ' on' : '';
+  return `<div class="bi" data-id="${b.id}">
+<div class="sbg">🗑️</div>
+<div class="bin">
+  <div class="bh">
+    <div class="bn">${esc(b.sport)} ${esc(b.name)}</div>
+    <div class="btgs">
+      <button class="bb eb" data-act="ren" data-id="${b.id}">✏️</button>
+      <span class="tg ${ec}">EV ${b.ev >= 0 ? '+' : ''}${b.ev.toFixed(1)}%</span>
+      ${pt}
+    </div>
+  </div>
+  <div class="bd2">
+    <span>📅 <b>${fd(b.date)}</b></span>
+    <span>Quote <b>${b.odds}</b></span>
+    <span>Prob <b>${b.prob}%</b></span>
+    <span>Edge <b>${b.edge.toFixed(1)}%</b></span>
+    <span>Einsatz <b>€${f2(b.stake)}</b></span>
+  </div>
+  <div class="bac">
+    <button class="bb wb${wa}" data-act="win" data-id="${b.id}">✅ Gewonnen</button>
+    <button class="bb lb${la}" data-act="loss" data-id="${b.id}">❌ Verloren</button>
+    <button class="bb db" data-act="del" data-id="${b.id}">✕</button>
+  </div>
+</div>
+</div>`;
+}
+
+function setRes(id, res) {
+  const b = betsArr().find(x => x.id === id);
+  if (!b) return;
+  const newRes = b.result === res ? null : res;
+  const newPnl = newRes === 'win' ? b.stake * (b.odds - 1) : newRes === 'loss' ? -b.stake : 0;
+  updateBet(id, { result: newRes, pnl: newPnl });
+}
+
+function delBet(id) {
+  removeBet(id);
+  toast('🗑️ Wette gelöscht');
+}
+
+function openRen(id) {
+  const b = betsArr().find(x => x.id === id);
+  if (!b) return;
+  renId = id;
+  const inp = document.getElementById('ren-inp');
+  inp.value = b.name;
+  document.getElementById('ren-ov').classList.add('show');
+  setTimeout(() => { inp.focus(); inp.select(); }, 100);
+}
+
+function doRename() {
+  if (!renId) return;
+  const v = document.getElementById('ren-inp').value.trim();
+  if (v) updateBet(renId, { name: v });
+  document.getElementById('ren-ov').classList.remove('show');
+  renId = null;
+}
+
+function setupSwipe(el) {
+  let sx = 0, cx = 0, go = false;
+  const inn = el.querySelector('.bin');
+  const bg = el.querySelector('.sbg');
+  el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; cx = 0; go = true; }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!go) return;
+    cx = Math.min(0, e.touches[0].clientX - sx);
+    inn.style.transform = `translateX(${Math.max(-80, cx)}px)`;
+    bg.style.opacity = Math.min(1, Math.abs(cx) / 80);
+  }, { passive: true });
+  el.addEventListener('touchend', () => {
+    go = false;
+    if (cx < -60) { inn.style.transform = 'translateX(-100%)'; setTimeout(() => delBet(el.dataset.id), 220); }
+    else { inn.style.transform = ''; bg.style.opacity = 0; }
+  });
+}
+
+// ── STATS ─────────────────────────────────────────────────────
+function renderStats() {
+  const all = fB(betsArr(), stF);
+  const cl = all.filter(b => b.result);
+  const ws = cl.filter(b => b.result === 'win');
+  const pnl = cl.reduce((s, b) => s + b.pnl, 0);
+  const stk = cl.reduce((s, b) => s + b.stake, 0);
+  const roi = stk > 0 ? pnl / stk * 100 : 0;
+  const wr = cl.length ? ws.length / cl.length * 100 : 0;
+  const avgEv = all.length ? all.reduce((s, b) => s + b.ev, 0) / all.length : 0;
+  const expWr = cl.length ? cl.reduce((s, b) => s + b.prob, 0) / cl.length : 0;
+
+  const sp = {};
+  cl.forEach(b => { if (!sp[b.sport]) sp[b.sport] = { w: 0, l: 0, pnl: 0, stk: 0 }; sp[b.sport].pnl += b.pnl; sp[b.sport].stk += b.stake; b.result === 'win' ? sp[b.sport].w++ : sp[b.sport].l++; });
+  const sR = Object.entries(sp).sort((a, b) => (b[1].stk ? b[1].pnl / b[1].stk : 0) - (a[1].stk ? a[1].pnl / a[1].stk : 0));
+  const md = ['🥇', '🥈', '🥉'];
+  const bks = [{ l: '<40%', mn: 0, mx: 40 }, { l: '40–55%', mn: 40, mx: 55 }, { l: '55–70%', mn: 55, mx: 70 }, { l: '>70%', mn: 70, mx: 100 }];
+  const last10 = betsArr().filter(b => b.result).slice(0, 10);
+
+  let h = `<div class="sg">
+    <div class="sc"><div class="sl">P&L</div><div class="sv ${pnl >= 0 ? 'p' : 'n'}">${pnl >= 0 ? '+' : ''}€${f2(pnl)}</div></div>
+    <div class="sc"><div class="sl">ROI</div><div class="sv ${roi >= 0 ? 'p' : 'n'}">${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%</div></div>
+    <div class="sc"><div class="sl">W / V</div><div class="sv">${ws.length} / ${cl.length - ws.length}</div></div>
+    <div class="sc"><div class="sl">Ø EV</div><div class="sv ${avgEv >= 0 ? 'p' : 'n'}">${avgEv >= 0 ? '+' : ''}${avgEv.toFixed(2)}%</div></div>
+  </div>
+  <div class="card"><div class="ct">Trefferquote</div>
+    <div style="font-size:26px;font-weight:800;font-family:var(--mo);color:#fff;margin-bottom:6px">${wr.toFixed(1)}%</div>
+    <div class="hbt"><div class="hbe" style="width:${Math.min(100, expWr)}%"></div><div class="hba" style="width:${Math.min(100, wr)}%"></div></div>
+    <div class="hbs"><span>🔵 Tatsächlich: ${wr.toFixed(1)}%</span><span>🟡 Erwartet: ${expWr.toFixed(1)}%</span></div>
+  </div>`;
+
+  if (sR.length) {
+    h += `<div class="card"><div class="ct">Sportarten</div><table class="stb"><thead><tr><th>#</th><th>Sport</th><th>W/V</th><th>ROI%</th><th>P&L</th></tr></thead><tbody>`;
+    sR.forEach(([k, v], i) => { const r = v.stk ? v.pnl / v.stk * 100 : 0; h += `<tr><td>${md[i] || i + 1}</td><td>${esc(k)}</td><td>${v.w}/${v.l}</td><td class="${r >= 0 ? 'rp' : 'rn'}">${r >= 0 ? '+' : ''}${r.toFixed(1)}%</td><td style="font-family:var(--mo);color:${v.pnl >= 0 ? 'var(--g)' : 'var(--r)'}">${v.pnl >= 0 ? '+' : ''}€${f2(v.pnl)}</td></tr>`; });
+    h += `</tbody></table></div>`;
+  }
+
+  h += `<div class="card"><div class="ct">Kalibrierung</div>`;
+  bks.forEach(bk => {
+    const bb = cl.filter(b => b.prob >= bk.mn && b.prob < bk.mx);
+    if (!bb.length) { h += `<div class="cal"><div class="cal-l">${bk.l} <span style="color:var(--mu)">(keine Daten)</span></div></div>`; return; }
+    const exp = bb.reduce((s, b) => s + b.prob, 0) / bb.length;
+    const act = bb.filter(b => b.result === 'win').length / bb.length * 100;
+    h += `<div class="cal"><div class="cal-l">${bk.l} (${bb.length})</div><div class="cal-t"><div class="cal-e" style="width:${Math.min(100, exp)}%"></div><div class="cal-a" style="width:${Math.min(100, act)}%"></div></div><div class="cal-s"><span>🔵 ${act.toFixed(1)}%</span><span>🟡 ${exp.toFixed(1)}%</span></div></div>`;
+  });
+  h += `</div>`;
+
+  if (last10.length) {
+    h += `<div class="card"><div class="ct">Letzte 10</div>`;
+    last10.forEach(b => { h += `<div class="hi"><div class="hil"><div class="hd ${b.result === 'win' ? 'w' : 'l'}"></div><div><div class="hn">${esc(b.sport)} ${esc(b.name)}</div><div class="hs">${fd(b.date)} · Quote ${b.odds}</div></div></div><div class="hp ${b.pnl >= 0 ? 'p' : 'n'}">${b.pnl >= 0 ? '+' : ''}€${f2(Math.abs(b.pnl))}</div></div>`; });
+    h += `</div>`;
+  }
+  document.getElementById('stats-cnt').innerHTML = h;
+}
+
+// ── BANKROLL ──────────────────────────────────────────────────
+function renderBR() {
+  const sbr = S.cfg.bankroll || 1000;
+  const cl = betsArr().filter(b => b.result).sort((a, b) => new Date(a.date) - new Date(b.date));
+  const pnl = cl.reduce((s, b) => s + b.pnl, 0);
+  const br = sbr + pnl;
+  const roi = sbr ? pnl / sbr * 100 : 0;
+  let hist = [sbr], run = sbr;
+  cl.forEach(b => { run += b.pnl; hist.push(run); });
+  let peak = sbr, mdd = 0;
+  hist.forEach(v => { if (v > peak) peak = v; const d = peak - v; if (d > mdd) mdd = d; });
+  const best = cl.reduce((m, b) => (!m || b.pnl > m.pnl) ? b : m, null);
+  const worst = cl.reduce((m, b) => (!m || b.pnl < m.pnl) ? b : m, null);
+  const sp = {};
+  cl.forEach(b => { if (!sp[b.sport]) sp[b.sport] = { w: 0, l: 0, pnl: 0, stk: 0 }; sp[b.sport].pnl += b.pnl; sp[b.sport].stk += b.stake; b.result === 'win' ? sp[b.sport].w++ : sp[b.sport].l++; });
+  const sR = Object.entries(sp).sort((a, b) => (b[1].stk ? b[1].pnl / b[1].stk : 0) - (a[1].stk ? a[1].pnl / a[1].stk : 0));
+  const md = ['🥇', '🥈', '🥉'];
+  const last8 = betsArr().filter(b => b.result).slice(0, 8);
+  const pc = br >= sbr ? 'p' : 'n', pp = pnl >= 0 ? 'p' : 'n', rp = roi >= 0 ? 'p' : 'n';
+
+  let h = `<div class="brb"><div class="brs">Aktuelle Bankroll</div><div class="bra ${pc}">€${f2(br)}</div></div>
+  <div class="bm">
+    <div class="bmc"><div class="bl">Start</div><div class="bv">€${f2(sbr)}</div></div>
+    <div class="bmc"><div class="bl">P&L</div><div class="bv ${pp}">${pnl >= 0 ? '+' : ''}€${f2(pnl)}</div></div>
+    <div class="bmc"><div class="bl">ROI</div><div class="bv ${rp}">${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%</div></div>
+  </div>
+  <div class="cw">${buildChart(hist, br >= sbr)}</div>
+  <div class="card"><div class="ct">Kennzahlen</div><div class="rg">
+    <div class="rc"><div class="rl">Wetten</div><div class="rv">${cl.length}</div></div>
+    <div class="rc"><div class="rl">Max Drawdown</div><div class="rv n">€${f2(mdd)}</div></div>
+    <div class="rc"><div class="rl">Bestes</div><div class="rv p">${best ? '+€' + f2(best.pnl) : '—'}</div></div>
+    <div class="rc"><div class="rl">Schlechtestes</div><div class="rv n">${worst ? '€' + f2(worst.pnl) : '—'}</div></div>
+  </div></div>`;
+
+  if (sR.length) {
+    h += `<div class="card"><div class="ct">Sportarten</div><table class="stb"><thead><tr><th>#</th><th>Sport</th><th>W/V</th><th>ROI%</th><th>P&L</th></tr></thead><tbody>`;
+    sR.forEach(([k, v], i) => { const r = v.stk ? v.pnl / v.stk * 100 : 0; h += `<tr><td>${md[i] || i + 1}</td><td>${esc(k)}</td><td>${v.w}/${v.l}</td><td class="${r >= 0 ? 'rp' : 'rn'}">${r >= 0 ? '+' : ''}${r.toFixed(1)}%</td><td style="font-family:var(--mo);color:${v.pnl >= 0 ? 'var(--g)' : 'var(--r)'}">${v.pnl >= 0 ? '+' : ''}€${f2(v.pnl)}</td></tr>`; });
+    h += `</tbody></table></div>`;
+  }
+
+  if (last8.length) {
+    h += `<div class="card"><div class="ct">Letzte 8</div>`;
+    last8.forEach(b => { h += `<div class="hi"><div class="hil"><div class="hd ${b.result === 'win' ? 'w' : 'l'}"></div><div><div class="hn">${esc(b.sport)} ${esc(b.name)}</div><div class="hs">${fd(b.date)}</div></div></div><div class="hp ${b.pnl >= 0 ? 'p' : 'n'}">${b.pnl >= 0 ? '+' : ''}€${f2(Math.abs(b.pnl))}</div></div>`; });
+    h += `</div>`;
+  }
+  document.getElementById('br-cnt').innerHTML = h;
+}
+
+function buildChart(hist, isG) {
+  if (hist.length < 2) return `<div style="height:90px;display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:12px">Noch keine Daten</div>`;
+  const W = 320, H = 110, PL = 46, PR = 8, PT = 8, PB = 20;
+  const mn = Math.min(...hist), mx = Math.max(...hist), rng = mx - mn || 1, n = hist.length;
+  const col = isG ? '#00e87a' : '#ff4259';
+  const gid = 'g' + Date.now();
+  const xp = i => PL + (i / (n - 1)) * (W - PL - PR);
+  const yp = v => PT + (1 - (v - mn) / rng) * (H - PT - PB);
+  const pts = hist.map((v, i) => `${xp(i).toFixed(1)},${yp(v).toFixed(1)}`).join(' ');
+  const lx = xp(n - 1), ly = yp(hist[n - 1]);
+  const line = 'M' + hist.map((v, i) => `${xp(i).toFixed(1)},${yp(v).toFixed(1)}`).join('L');
+  const area = line + `L${xp(n - 1).toFixed(1)},${(H - PB).toFixed(1)}L${xp(0).toFixed(1)},${(H - PB).toFixed(1)}Z`;
+  const yl = [mn, (mn + mx) / 2, mx];
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">
+<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.28"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+${[.25, .5, .75].map(f => { const y = PT + f * (H - PT - PB); return `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" stroke="#1c1c1c" stroke-width="1"/>`; }).join('')}
+${yl.map(v => `<text x="${PL - 5}" y="${yp(v) + 4}" text-anchor="end" font-size="9" fill="#4a4a58" font-family="ui-monospace,Courier New">€${Math.round(v)}</text>`).join('')}
+<path d="${area}" fill="url(#${gid})"/>
+<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="${col}" stroke="#000" stroke-width="2"/>
+<text x="${xp(0).toFixed(1)}" y="${H}" text-anchor="middle" font-size="9" fill="#4a4a58" font-family="ui-monospace,Courier New">Start</text>
+<text x="${xp(n - 1).toFixed(1)}" y="${H}" text-anchor="middle" font-size="9" fill="#4a4a58" font-family="ui-monospace,Courier New">Jetzt</text>
+</svg>`;
+}
+
+</script>
+</body>
+</html>
